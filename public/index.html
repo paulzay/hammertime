@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Serato Analytics - Your DJ Stats</title>
+		<style>
+			* {
+				margin: 0;
+				padding: 0;
+				box-sizing: border-box;
+			}
+
+			body {
+				font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+					Oxygen, Ubuntu, Cantarell, sans-serif;
+				background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+				color: #333;
+				min-height: 100vh;
+				padding: 20px;
+			}
+
+			.container {
+				max-width: 1400px;
+				margin: 0 auto;
+			}
+
+			header {
+				text-align: center;
+				color: white;
+				margin-bottom: 40px;
+			}
+
+			header h1 {
+				font-size: 3em;
+				margin-bottom: 10px;
+				text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+			}
+
+			header p {
+				font-size: 1.2em;
+				opacity: 0.9;
+			}
+
+			.stats-grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+				gap: 20px;
+				margin-bottom: 40px;
+			}
+
+			.stat-card {
+				background: white;
+				border-radius: 15px;
+				padding: 25px;
+				box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+				transition: transform 0.3s ease;
+			}
+
+			.stat-card:hover {
+				transform: translateY(-5px);
+			}
+
+			.stat-card h3 {
+				color: #667eea;
+				font-size: 0.9em;
+				text-transform: uppercase;
+				letter-spacing: 1px;
+				margin-bottom: 10px;
+			}
+
+			.stat-card .value {
+				font-size: 2.5em;
+				font-weight: bold;
+				color: #333;
+			}
+
+			.stat-card .label {
+				font-size: 0.9em;
+				color: #666;
+				margin-top: 5px;
+			}
+
+			.section {
+				background: white;
+				border-radius: 15px;
+				padding: 30px;
+				margin-bottom: 30px;
+				box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+			}
+
+			.section h2 {
+				color: #667eea;
+				margin-bottom: 20px;
+				font-size: 1.8em;
+			}
+
+			.list-item {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				padding: 15px;
+				border-bottom: 1px solid #eee;
+				transition: background 0.2s;
+			}
+
+			.list-item:hover {
+				background: #f8f9fa;
+			}
+
+			.list-item:last-child {
+				border-bottom: none;
+			}
+
+			.list-item .name {
+				font-weight: 500;
+				font-size: 1.1em;
+			}
+
+			.list-item .count {
+				background: #667eea;
+				color: white;
+				padding: 5px 15px;
+				border-radius: 20px;
+				font-weight: bold;
+			}
+
+			.activity-bar {
+				display: flex;
+				align-items: flex-end;
+				height: 200px;
+				gap: 5px;
+				margin-top: 20px;
+			}
+
+			.bar {
+				flex: 1;
+				background: linear-gradient(to top, #667eea, #764ba2);
+				border-radius: 5px 5px 0 0;
+				min-height: 10px;
+				position: relative;
+				cursor: pointer;
+				transition: opacity 0.2s;
+			}
+
+			.bar:hover {
+				opacity: 0.8;
+			}
+
+			.bar-label {
+				position: absolute;
+				bottom: -25px;
+				left: 50%;
+				transform: translateX(-50%) rotate(-45deg);
+				font-size: 0.7em;
+				white-space: nowrap;
+				color: #666;
+			}
+
+			.loading {
+				text-align: center;
+				padding: 40px;
+				color: white;
+				font-size: 1.2em;
+			}
+
+			.error {
+				background: #ff6b6b;
+				color: white;
+				padding: 20px;
+				border-radius: 10px;
+				margin-bottom: 20px;
+			}
+
+			.refresh-btn {
+				background: #667eea;
+				color: white;
+				border: none;
+				padding: 12px 30px;
+				border-radius: 25px;
+				font-size: 1em;
+				cursor: pointer;
+				transition: background 0.3s;
+				margin-bottom: 20px;
+			}
+
+			.refresh-btn:hover {
+				background: #764ba2;
+			}
+
+			.sessions-list {
+				max-height: 400px;
+				overflow-y: auto;
+			}
+
+			.session-item {
+				padding: 15px;
+				border-bottom: 1px solid #eee;
+				cursor: pointer;
+				transition: background 0.2s;
+			}
+
+			.session-item:hover {
+				background: #f8f9fa;
+			}
+
+			.session-date {
+				font-weight: bold;
+				color: #667eea;
+			}
+
+			.session-stats {
+				font-size: 0.9em;
+				color: #666;
+				margin-top: 5px;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="container">
+			<header>
+				<h1>🎧 Serato Analytics</h1>
+				<p>Your DJ journey, visualized</p>
+			</header>
+
+			<button class="refresh-btn" onclick="loadDashboard()">
+				🔄 Refresh Data
+			</button>
+
+			<div id="error-container"></div>
+			<div id="loading" class="loading">Loading your stats...</div>
+
+			<div id="dashboard" style="display: none">
+				<!-- Overall Stats -->
+				<div class="stats-grid" id="stats-grid"></div>
+
+				<!-- Activity Chart -->
+				<div class="section">
+					<h2>📈 Recent Activity (Last 30 Days)</h2>
+					<div class="activity-bar" id="activity-chart"></div>
+				</div>
+
+				<!-- Top Artists -->
+				<div class="section">
+					<h2>🎤 Top Artists</h2>
+					<div id="top-artists"></div>
+				</div>
+
+				<!-- Top Genres -->
+				<div class="section">
+					<h2>🎵 Top Genres</h2>
+					<div id="top-genres"></div>
+				</div>
+
+				<!-- Recent Sessions -->
+				<div class="section">
+					<h2>📅 Recent Sessions</h2>
+					<div class="sessions-list" id="sessions-list"></div>
+				</div>
+			</div>
+		</div>
+
+		<script>
+			const API_BASE = "/api";
+
+			async function loadDashboard() {
+				try {
+					document.getElementById("loading").style.display = "block";
+					document.getElementById("dashboard").style.display = "none";
+					document.getElementById("error-container").innerHTML = "";
+
+					// Load all data in parallel
+					const [stats, artists, genres, activity, sessions] =
+						await Promise.all([
+							fetch(`${API_BASE}/stats`).then((r) => r.json()),
+							fetch(`${API_BASE}/artists/top?limit=10`).then((r) => r.json()),
+							fetch(`${API_BASE}/genres/top?limit=10`).then((r) => r.json()),
+							fetch(`${API_BASE}/activity?days=30`).then((r) => r.json()),
+							fetch(`${API_BASE}/sessions`).then((r) => r.json()),
+						]);
+
+					renderStats(stats);
+					renderTopArtists(artists.artists);
+					renderTopGenres(genres.genres);
+					renderActivity(activity.activity);
+					renderSessions(sessions.sessions);
+
+					document.getElementById("loading").style.display = "none";
+					document.getElementById("dashboard").style.display = "block";
+				} catch (error) {
+					console.error("Error loading dashboard:", error);
+					showError(
+						"Failed to load dashboard. Make sure the server is running."
+					);
+				}
+			}
+
+			function renderStats(stats) {
+				const statsGrid = document.getElementById("stats-grid");
+				const hours = Math.floor(stats.total_duration / 3600);
+
+				statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <h3>Total Sessions</h3>
+                    <div class="value">${stats.total_sessions || 0}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Tracks Played</h3>
+                    <div class="value">${stats.total_tracks_played || 0}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Hours Mixed</h3>
+                    <div class="value">${hours}</div>
+                    <div class="label">hours</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Unique Artists</h3>
+                    <div class="value">${stats.unique_artists || 0}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Unique Genres</h3>
+                    <div class="value">${stats.unique_genres || 0}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Avg BPM</h3>
+                    <div class="value">${Math.round(
+											stats.overall_avg_bpm || 0
+										)}</div>
+                </div>
+            `;
+			}
+
+			function renderTopArtists(artists) {
+				const container = document.getElementById("top-artists");
+				if (!artists || artists.length === 0) {
+					container.innerHTML =
+						'<p style="text-align: center; color: #999;">No artist data yet</p>';
+					return;
+				}
+
+				container.innerHTML = artists
+					.map(
+						(artist) => `
+                <div class="list-item">
+                    <div class="name">${artist.artist}</div>
+                    <div class="count">${artist.play_count} plays</div>
+                </div>
+            `
+					)
+					.join("");
+			}
+
+			function renderTopGenres(genres) {
+				const container = document.getElementById("top-genres");
+				if (!genres || genres.length === 0) {
+					container.innerHTML =
+						'<p style="text-align: center; color: #999;">No genre data yet</p>';
+					return;
+				}
+
+				container.innerHTML = genres
+					.map(
+						(genre) => `
+                <div class="list-item">
+                    <div class="name">${genre.genre}</div>
+                    <div class="count">${genre.play_count} plays</div>
+                </div>
+            `
+					)
+					.join("");
+			}
+
+			function renderActivity(activity) {
+				const container = document.getElementById("activity-chart");
+				if (!activity || activity.length === 0) {
+					container.innerHTML =
+						'<p style="text-align: center; color: #999; width: 100%;">No activity data yet</p>';
+					return;
+				}
+
+				const maxTracks = Math.max(...activity.map((a) => a.tracks_played));
+
+				container.innerHTML = activity
+					.reverse()
+					.map((day) => {
+						const height = (day.tracks_played / maxTracks) * 100;
+						const date = new Date(day.date).toLocaleDateString("en-US", {
+							month: "short",
+							day: "numeric",
+						});
+						return `
+                    <div class="bar" style="height: ${height}%;" title="${date}: ${day.tracks_played} tracks">
+                        <div class="bar-label">${date}</div>
+                    </div>
+                `;
+					})
+					.join("");
+			}
+
+			function renderSessions(sessions) {
+				const container = document.getElementById("sessions-list");
+				if (!sessions || sessions.length === 0) {
+					container.innerHTML =
+						'<p style="text-align: center; color: #999;">No sessions found</p>';
+					return;
+				}
+
+				container.innerHTML = sessions
+					.slice(0, 20)
+					.map((session) => {
+						const date = new Date(session.session_date).toLocaleDateString(
+							"en-US",
+							{
+								weekday: "short",
+								year: "numeric",
+								month: "short",
+								day: "numeric",
+							}
+						);
+						const duration = Math.floor(session.total_duration / 60);
+
+						return `
+                    <div class="session-item">
+                        <div class="session-date">${date}</div>
+                        <div class="session-stats">
+                            ${
+															session.played_tracks
+														} tracks · ${duration} minutes
+                            ${
+															session.avg_bpm
+																? ` · ${Math.round(session.avg_bpm)} BPM avg`
+																: ""
+														}
+                        </div>
+                    </div>
+                `;
+					})
+					.join("");
+			}
+
+			function showError(message) {
+				document.getElementById("error-container").innerHTML = `
+                <div class="error">${message}</div>
+            `;
+				document.getElementById("loading").style.display = "none";
+			}
+
+			// Load dashboard on page load
+			loadDashboard();
+
+			// Auto-refresh every 30 seconds
+			setInterval(loadDashboard, 30000);
+		</script>
+	</body>
+</html>

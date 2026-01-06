@@ -1,0 +1,27 @@
+{
+  "name": "seratime",
+  "version": "1.0.0",
+  "description": "**WakaTime for Serato DJ** - Track your DJ sessions, analyze your mixing habits, and visualize your musical journey.",
+  "main": "database.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "scan": "node scripts/scan-all.js",
+    "export": "node scripts/export-data.js"
+  },
+  "keywords": [
+    "serato",
+    "dj",
+    "analytics",
+    "wakatime"
+  ],
+  "author": "Paul Ogolla",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "better-sqlite3": "^12.5.0",
+    "cors": "^2.8.5",
+    "express": "^5.2.1",
+    "nodemon": "^3.1.11"
+  }
+}

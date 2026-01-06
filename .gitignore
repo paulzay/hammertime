@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.DS_Store
+coverage/
+logs/
+*.log
+.idea/
+.vscode/
+*.swp
+exports/
+database/serato_analytics.db
